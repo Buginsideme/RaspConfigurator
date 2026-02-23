@@ -1,0 +1,301 @@
+#!/usr/bin/env bash
+
+BASE_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+LOG_FILE="$BASE_DIR/file/LOG"
+
+log() {
+	msg=""
+	msg="$1"
+	#printf '%s\n' "$BASE_DIR"
+	#printf '%s\n' "$LOG_FILE"
+	printf '%s\n' "[LOG] $msg" >>"$LOG_FILE"
+	printf '%s\n' "$msg"
+}
+
+backup_file() {
+	local file="$1" # aggiustato local e spazi
+
+	if [ -e "$file" ]; then # -e per file e directory
+		mv "$file" "$file.bak"
+		log "Backup di $file → $file.bak creato."
+	fi
+}
+
+init() {
+	# -----------------------------------
+	# Check programmi necessari per il setup
+	# -----------------------------------
+
+	# Lista programmi base da controllare
+	local programmi=("curl" "wget" "git" "unzip") # aggiunto programmi
+
+	log "=== Controllo programmi necessari ==="
+	echo
+
+	cd "$HOME"
+
+	for prog in "${programmi[@]}"; do
+		if command -v "$prog" &>/dev/null; then
+			log "$prog è già installato"
+		else
+			log "$prog non trovato. Installazione..."
+			sudo apt install -y "$prog"
+		fi
+	done
+
+	echo
+	log "=== Controllo completato ==="
+	echo
+}
+# -----------------------------------
+
+oh_my_bash() {
+	# -----------------------------------
+	# Installo oh my bash
+	# -----------------------------------
+
+	log "=== Installo oh-my-bash ==="
+	echo
+
+	cd "$HOME"
+
+	bash -c "$(curl -fsSL https://raw.githubusercontent.com/ohmybash/oh-my-bash/master/tools/install.sh)"
+
+	#echo "Sono nella $HOME ed ho eseguito il comando"
+
+	local now=$(date +"%Y%m%d_%H%M%S")
+
+	if [ -f ~/.bashrc ]; then
+		cp ~/.bashrc ~/.bashrc_$now.bak
+		log "Backup bashrc"
+	fi
+
+	# -----------------------------------
+	# Cambio il tema
+	# -----------------------------------
+
+	local TEMA="rjorgenson"
+
+	# Controlla se OSH_THEME esiste già
+	if grep -q "^OSH_THEME=" ~/.bashrc; then
+		# Se esiste, modificala
+		sed -i 's/^OSH_THEME=.*/OSH_THEME="'"$TEMA"'"/' ~/.bashrc
+		log "Tema aggiornato a: $TEMA"
+	else
+		# Se non esiste, aggiungila
+		echo 'OSH_THEME="'"$TEMA"'"' >>~/.bashrc
+		log "Tema aggiunto: $TEMA"
+	fi
+}
+
+programmi() {
+	#local DOTFILES_DIR="$HOME/.dotfiles"
+	local PKG_FILE="$BASE_DIR/fiel/packages.txt"
+
+	cd "$HOME"
+
+	if [ -f "$PKG_FILE" ]; then
+		#echo ""
+		log "I pacchetti elencati in $PKG_FILE saranno installati:"
+
+		log "Installo pacchetti..."
+		while read -r pkg; do
+			# Salta righe vuote o commenti
+			[[ "$pkg" =~ ^#.*$ || -z "$pkg" ]] && continue
+			sudo apt install -y "$pkg" || echo "Errore installando $pkg" # check errori
+			# echo "faccio sudo apt install -y $pkg"
+		done <"$PKG_FILE"
+	else
+		log "Nessun file $PKG_FILE trovato, salto installazione pacchetti."
+	fi
+
+	log "=== Installati i programmi ==="
+	echo
+}
+
+neovim() {
+	log "=== Installo NeoVim ==="
+	echo
+
+	cd "$HOME/Downloads"
+
+	wget https://github.com/neovim/neovim/releases/latest/download/nvim-linux-arm64.tar.gz
+
+	if [ -f "/opt/nvim-linux-arm64" ]; then # aggiunto lo spazio alla parentesi destra
+		sudo rm -rf /opt/nvim-linux-arm64
+		log "Rimosso: /opt/nvim-linux-arm64"
+	fi
+
+	sudo tar -C /opt -xzf nvim-linux-arm64.tar.gz
+	#rm nvim-linux-arm64.tar.gz # rimuovo il file
+
+	local NVIM_PATH='export PATH="$PATH:/opt/nvim-linux-arm64/bin"'
+
+	# Controlla se la riga esiste già
+	if grep -q "/opt/nvim-linux-arm64/bin" ~/.bashrc; then
+		log "PATH per nvim già presente in ~/.bashrc"
+	else
+		echo "" >>~/.bashrc # Riga vuota per separare
+		echo "$NVIM_PATH" >>~/.bashrc
+		log "PATH aggiunto a ~/.bashrc"
+	fi
+
+	rm $HOME/Downloads/nvim-linux-arm64.tar.gz
+
+	log " === Configurazione  di neovim applicata ==="
+}
+
+lazyvim() {
+	log "=== Installo LazyVim ==="
+	echo
+
+	cd "$HOME"
+
+	backup_file ~/.config/nvim
+
+	# optional but recommended
+	backup_file ~/.local/share/nvim
+	backup_file ~/.local/state/nvim
+	backup_file ~/.cache/nvim
+
+	git clone https://github.com/LazyVim/starter ~/.config/nvim
+
+	rm -rf ~/.config/nvim/.git
+
+	log "=== Installato LazyVim ==="
+	echo
+}
+
+font() {
+	log "=== Installazione Nerd Font ==="
+
+	# Crea la directory per i font se non esiste
+	mkdir -p ~/.local/share/fonts
+
+	# Scarica un Nerd Font popolare (FiraCode)
+	cd ~/.local/share/fonts
+
+	log "Scaricando FiraCode Nerd Font..."
+	wget https://github.com/ryanoasis/nerd-fonts/releases/download/v3.1.1/FiraCode.zip
+	log "Scaricato il Nerd Font"
+
+	# Estrai
+	log "Estraendo..."
+	unzip -o FiraCode.zip
+
+	if [ -f "FiraCode.zip"]; then
+		rm FiraCode.zip
+		log "Rimosso file zip"
+	else
+		log "Il file zip non esiste"
+	fi
+
+	# Aggiorna la cache dei font
+	log "Aggiornando cache dei font..."
+	fc-cache -fv
+
+	log "=== Installato il font ==="
+	echo
+}
+
+nomachine() {
+	log "=== Scarico Nomachine ==="
+	echo
+
+	cd $HOME/Downloads/ # aggiunto $HOME per sicurezza
+
+	wget https://web9001.nomachine.com/download/9.3/Raspberry/nomachine_9.3.7_1_arm64.deb -O nomachine.deb
+
+	log "=== Installo Nomachine ==="
+	echo
+
+	sudo dpkg -i nomachine.deb
+	sudo apt-get install -f -y # aggiunto per la gestione delle dioendenze
+
+	if [ -f "nomachine.deb" ]; then
+		rm "nomachine.deb"
+		log "File nomachine.deb rimosso"
+	else
+		log "Il file nomachine.deb non esiste"
+	fi
+
+	#rm ~/Downloads/nomachine.deb
+
+	log "=== Fine installazione NoMachine ==="
+	echo
+}
+
+VENV_DIR="env"
+REQUIREMENTS_FILE="$BASE_DIR/file/requirements.txt"
+USE_VENV="false"
+
+check_python() {
+	if ! command -v python3 &>/dev/null; then
+		log "Python3 non è installato"
+		log "Installo python"
+		sudo apt update
+		sudo apt install python -y
+	fi
+
+	log "Python3 trovato"
+
+	log "Check pip"
+
+	if ! python3 -m pip --version &>/dev/null; then
+		log "pip non è installato"
+		log "Installo pip"
+		sudo apt install python3-pip
+	fi
+
+	log "pip trovato"
+
+	log "Check venv"
+
+	if ! python3 -m venv -help &>/dev/null; then
+		log "Evn non installato"
+		log "Installo venv"
+		python3 -m pip install --upgrade pip
+		pip3 install venv
+
+	fi
+
+	if [ "$USE_VENV" = true]; then
+
+		cd $HOME
+
+		log "Installo le librerie per python"
+
+		python3 -m venv $VENV_DIR
+		source $VENV_DIR/bin/activate
+		pip install -r $REQUIREMENTS_FILE
+		deactivate
+	fi
+}
+
+#old_main() {
+#	echo "=== Init bootstrap Raspy ==="
+#	echo
+
+#	init
+
+#	oh_my_bash
+
+#	echo "=== Aggiorno ==="
+#	sudo apt update
+#	sudo apt upgrade -y
+#	echo
+
+#	programmi
+
+#	neovim
+
+#	lazyvim
+
+#	font
+
+#	nomachine
+
+#	echo "=== Fine bootstrap -> Riavvio ==="
+
+#	sudo reboot now
+#}

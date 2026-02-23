@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+
+shopt -s checkwinsize
+# subshell con :
+(:)
+
+ROWS=$LINES
+COLS=$COLUMNS
+HEADER_LINE=1
+FOOTER_LINE=$ROWS
+SCROLL_TOP=2
+SCROLL_BOTTOM=$((ROWS - 1))
+
+init-term() {
+	printf '\e[?25l' # nascondi il dursore
+	printf '\e7'     # salvo la posizione del cursore
+	printf '\e[2J'   # pulisco lo schermo
+	printf '\e[H'    # metto il cursore in HOME
+}
+
+setup-scroll-region() {
+	printf '\e[%d;%dr' "$SCROLL_TOP" "$SCROLL_BOTTOM" # setto la regione scrollabile
+	printf '\e[%d;1H' "$SCROLL_TOP"                   # posiziona cursore all'inizio della scroll region
+}
+
+draw-header() {
+	printf '\e[%d;1H\e[1;34m' "$HEADER_LINE"
+	printf '%-*s' "$COLS" " HEADER FISSO - demo scroll region "
+	printf '\e[0m'
+}
+
+draw-footer() {
+	local text="$1"
+	printf '\e7'                             # salva posizione cursore
+	printf '\e[%d;1H\e[1;31m' "$FOOTER_LINE" # sposto il cursore nella "zona"
+	printf '%-*s' "$COLS" "$text"
+	printf '\e[0m' # resetta il colore
+	printf '\e8'   # ripristina posizione cursore
+}
+
+deinit-term() {
+	printf '\e[?25h' # mostra il cursore
+	printf '\e[2J'   # pulisco lo schermo
+	printf '\e[r'    # resetto la regione scrollabile
+	printf '\e8'     # resetto la posizione del cursore
+	printf '\e[1A'   # muovo il cursore di uno sopra
+	#printf '%s\n' "tutto finito"
+	log
+}

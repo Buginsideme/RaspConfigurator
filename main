@@ -1,0 +1,109 @@
+#!/usr/bin/env bash
+
+fatal() {
+	echo '[FATAL]' "$@" >&2
+	exit 1
+}
+
+. ./lib/bootstrap || fatal "Errore nel caricare la libreria" # o uso || EXIT
+. ./lib/tui || fatal "Errore nel caricare la libreria tui"
+
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+LOGO_FILE="$SCRIPT_DIR/file/logo.txt"
+
+usage() {
+	cat <<-EOF
+
+		Usage: $0 [options]
+
+		Options:
+			-h   Mostra help
+			-l   Elenco pacchetti (apt)
+			-p   Elenco librerie python
+			-v   -v [path venv] [start from HOME]
+			-t   -t [tema] Tema oh my bash 
+
+	EOF
+}
+
+show_file() {
+	cat <<-EOF
+
+		Lista $2:
+
+	EOF
+	cat "$1"
+	echo
+}
+
+main() {
+	local opt OPTIND OPTARG
+
+	while getopts 'hHlLv:V:pPt:T:' opt; do
+		case "$opt" in
+		h | H)
+			usage
+			exit 0
+			;;
+		l | L)
+			show_file "./file/packages.txt" "Pacchetti APT"
+			exit 0
+			;;
+		p | P)
+			show_file "./file/requirements.txt" "Librerie Python"
+			exit 0
+			;;
+		v | V)
+			USE_VENV="true"
+			VENV_DIR=$OPTARG
+			log "Path per env python: $VENV_DIR"
+			;;
+		t | T)
+			TEMA=$OPTARG
+			log "Tema oh my  bash: $TEMA"
+			;;
+		*) fatal 'bad option, usa -h' ;;
+		esac
+	done
+
+	trap deinit-term EXIT
+
+	init-term
+	draw-header
+	setup-scroll-region
+
+	cat "$LOGO_FILE"
+
+	draw-footer "=== Init bootstrap Raspy ==="
+	init
+
+	draw-footer "=== Installo oh my bash ==="
+	oh_my_bash
+
+	draw-footer "=== Aggiorno ==="
+	sudo apt update
+	sudo apt upgrade -y
+	echo
+
+	draw-footer "=== Installo i programmi (apt)"
+	programmi
+
+	draw-footer "=== Installo neovim"
+	neovim
+
+	draw-footer "=== Installo lazyvim ==="
+	lazyvim
+
+	draw-footer "=== Installo il font ==="
+	font
+
+	draw-footer "=== Installo nomachine ==="
+	nomachine
+
+	draw-footer "Controllo python, pip, venv"
+	check_python
+
+	log "=== Fine bootstrap ==="
+}
+
+main "$@"
