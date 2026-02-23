@@ -1,7 +1,7 @@
 # RaspConfigurator
 
-![GitHub stars](https://img.shields.io/github/stars/Buginsideme/dotfileRasp?style=flat-square)
-![GitHub forks](https://img.shields.io/github/forks/Buginsideme/dotfileRasp?style=flat-square)
+![GitHub stars](https://img.shields.io/github/stars/Buginsideme/RaspConfigurator?style=flat-square)
+![GitHub forks](https://img.shields.io/github/forks/Buginsideme/RaspConfigurator?style=flat-square)
 ![Platform](https://img.shields.io/badge/platform-Raspberry%20Pi-red?style=flat-square&logo=raspberry-pi)
 ![Shell](https://img.shields.io/badge/shell-Bash-4EAA25?style=flat-square&logo=gnu-bash&logoColor=white)
 
@@ -29,13 +29,13 @@ A shell script to quickly set up a fresh Raspberry Pi environment. It automatica
 
 ### Quick start (default setup)
 ```bash
-bash -c "$(curl -fsSL [link/raw])"
+bash -c "$(curl -fsSL https://raw.githubusercontent.com/Buginsideme/RaspConfigurator/refs/heads/main/main)"
 ```
 
 ### Manual setup
 1. Clone the repository:
    ```bash
-   git clone [link repo]
+   git clone https://github.com/Buginsideme/RaspConfigurator.git
    cd $HOME/RaspConfigurator
    ```
 2. Add the programs you want to install to [packages.txt](file/packages.txt)
